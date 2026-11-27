@@ -435,6 +435,24 @@ export const adminCreateBrandSchema = z.object({
   name: z.string().min(1).max(80),
 });
 
+export const heroSlideAlignSchema = z.enum(['left', 'center', 'right']);
+
+export const adminUpdateHeroSlideSchema = z.object({
+  alt: z.string().trim().max(200).optional(),
+  scale: z.number().min(0.8).max(1.3).optional(),
+  align: heroSlideAlignSchema.optional(),
+});
+
+export const adminUpdateAuthStageImageSchema = z.object({
+  alt: z.string().trim().max(200).optional(),
+  scale: z.number().min(0.8).max(1.3).optional(),
+  align: heroSlideAlignSchema.optional(),
+});
+
+export const adminReorderHeroSlidesSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(12),
+});
+
 export const adminCreateModelSchema = z.object({
   brandId: z.string().uuid(),
   name: z.string().min(1).max(120),
@@ -752,4 +770,13 @@ export type RejectPromoRequestInput = z.infer<typeof rejectPromoRequestSchema>;
 export type AdminPlaceHomepageInput = z.infer<typeof adminPlaceHomepageSchema>;
 export type AdminUpdatePlacementInput = z.infer<
   typeof adminUpdatePlacementSchema
+>;
+export type AdminUpdateHeroSlideInput = z.infer<
+  typeof adminUpdateHeroSlideSchema
+>;
+export type AdminReorderHeroSlidesInput = z.infer<
+  typeof adminReorderHeroSlidesSchema
+>;
+export type AdminUpdateAuthStageImageInput = z.infer<
+  typeof adminUpdateAuthStageImageSchema
 >;

@@ -62,6 +62,12 @@ describe('encodeMarketplaceImages', () => {
     expect(out.card?.buffer.subarray(0, 4).toString('ascii')).toBe('RIFF');
   });
 
+  it('encodes hero preset without a card variant', async () => {
+    const out = await encodeMarketplaceImages(await jpegBuffer(800, 600), 'hero');
+    expect(out.display.contentType).toBe('image/webp');
+    expect(out.card).toBeUndefined();
+  });
+
   it('rejects images above the pixel budget', async () => {
     await expect(
       encodeMarketplaceImages(await jpegBuffer(), 'photo', { maxPixels: 0 }),

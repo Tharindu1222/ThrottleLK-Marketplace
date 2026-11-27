@@ -1,13 +1,23 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { HERO_BIKES } from '@/lib/hero-bikes';
+import { heroSlideAlignClass, type HeroSlide } from '@/lib/hero-bikes';
 import { t, type Locale } from '@/lib/i18n';
 
-export function HomeHeroShowcase({ locale }: { locale: Locale }) {
+export function HomeHeroShowcase({
+  locale,
+  slides,
+}: {
+  locale: Locale;
+  slides: HeroSlide[];
+}) {
   const [index, setIndex] = useState(0);
-  const current = HERO_BIKES[index] ?? HERO_BIKES[0];
-  const total = HERO_BIKES.length;
+  const total = slides.length;
+  const current = slides[index] ?? slides[0];
+
+  useEffect(() => {
+    setIndex(0);
+  }, [slides]);
 
   useEffect(() => {
     if (total < 2) return;
@@ -20,23 +30,62 @@ export function HomeHeroShowcase({ locale }: { locale: Locale }) {
     return () => window.clearInterval(id);
   }, [total, index]);
 
-  if (!current) return null;
+  if (!current) {
+    return (
+      <div className="relative isolate flex h-[220px] w-full max-w-full items-end justify-center overflow-hidden sm:h-[280px] lg:h-[440px] lg:justify-start lg:overflow-visible">
+        <div
+          aria-hidden
+          className="absolute bottom-[8%] left-[8%] h-32 w-[80%] rounded-full bg-white/14 blur-3xl"
+        />
+        <div
+          className="relative mb-6 flex h-[70%] w-[min(100%,18rem)] flex-col items-center justify-end text-center sm:w-[min(100%,20rem)]"
+          role="img"
+          aria-label={t(locale, 'homeHeroFeaturedLabel')}
+        >
+          <div
+            aria-hidden
+            className="h-full w-full opacity-40"
+            style={{
+              background:
+                'linear-gradient(180deg, transparent 8%, rgba(255,255,255,0.12) 42%, rgba(255,255,255,0.22) 78%, rgba(255,255,255,0.08) 100%)',
+              clipPath:
+                'polygon(48% 6%, 58% 18%, 62% 34%, 78% 46%, 74% 58%, 58% 52%, 60% 78%, 52% 96%, 44% 78%, 46% 52%, 30% 58%, 26% 46%, 42% 34%, 46% 18%)',
+            }}
+          />
+          <p className="mt-3 text-xs font-medium tracking-wide text-white/45">
+            Featured ride coming soon
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="relative isolate h-[420px] w-full max-w-full overflow-hidden sm:h-[520px] lg:h-[440px] lg:overflow-visible">
+    <div className="relative isolate h-[220px] w-full max-w-full overflow-hidden sm:h-[280px] lg:h-[440px] lg:overflow-visible">
       <div
         aria-hidden
         className="absolute bottom-[8%] left-[8%] h-32 w-[80%] rounded-full bg-white/14 blur-3xl"
       />
 
+      {slides.map((bike) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={bike.src}
+          src={bike.src}
+          alt=""
+          aria-hidden
+          className="hidden"
+        />
+      ))}
+
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        key={current.src}
+        key={`${current.src}-${current.align ?? 'left'}`}
         src={current.src}
         alt={current.alt}
         fetchPriority={index === 0 ? 'high' : 'low'}
         loading={index === 0 ? 'eager' : 'lazy'}
-        className="absolute bottom-0 left-1/2 h-full w-auto max-w-full origin-bottom -translate-x-1/2 scale-[var(--hero-bike-scale)] object-contain object-bottom drop-shadow-[0_28px_50px_rgba(0,0,0,0.55)] lg:left-0 lg:max-w-none lg:translate-x-0"
+        className={`absolute bottom-0 h-full w-auto max-w-full origin-bottom scale-[var(--hero-bike-scale)] object-contain object-bottom drop-shadow-[0_28px_50px_rgba(0,0,0,0.55)] lg:max-w-none ${heroSlideAlignClass(current.align)}`}
         style={
           { '--hero-bike-scale': String(current.scale) } as CSSProperties
         }
@@ -48,7 +97,7 @@ export function HomeHeroShowcase({ locale }: { locale: Locale }) {
           role="tablist"
           aria-label={t(locale, 'homeHeroFeaturedLabel')}
         >
-          {HERO_BIKES.map((slide, i) => (
+          {slides.map((slide, i) => (
             <button
               key={slide.src}
               type="button"

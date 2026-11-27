@@ -3,16 +3,20 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { apiGet, apiSend } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth';
+import { AuthStageImageManager } from './auth-stage-image-manager';
 import { CategoryCoverManager } from './category-cover-manager';
 import { BrandLogoEditor, type BrandLogo } from './brand-logo-manager';
+import { HeroSlideManager } from './hero-slide-manager';
 
 type District = { id: string; name: string };
 type Model = { id: string; name: string };
 type City = { id: string; name: string };
-type Tab = 'categories' | 'brands' | 'locations';
+type Tab = 'categories' | 'hero' | 'login' | 'brands' | 'locations';
 
 const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: 'categories', label: 'Categories', hint: 'Homepage ride cards' },
+  { id: 'hero', label: 'Hero', hint: 'Homepage hero carousel' },
+  { id: 'login', label: 'Login', hint: 'Auth page bike image' },
   { id: 'brands', label: 'Brands', hint: 'Makes, logos, and models' },
   { id: 'locations', label: 'Locations', hint: 'Districts and cities' },
 ];
@@ -159,6 +163,8 @@ export function AdminTaxonomy({ search = '' }: { search?: string }) {
         {tab === 'categories' ? (
           <CategoryCoverManager search={search} />
         ) : null}
+        {tab === 'hero' ? <HeroSlideManager search={search} /> : null}
+        {tab === 'login' ? <AuthStageImageManager /> : null}
         {tab === 'brands' ? (
           <BrandsPanel
             token={token}

@@ -11,6 +11,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { config as loadEnv } from 'dotenv';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
+import { AuthStageModule } from './auth-stage/auth-stage.module';
 import { ConversationsModule } from './conversations/conversations.module';
 import { DealersModule } from './dealers/dealers.module';
 import { FavouritesModule } from './favourites/favourites.module';
@@ -88,6 +89,7 @@ const skipDb = process.env.SKIP_DB === 'true';
     CacheModule,
     UsersModule,
     AuthModule,
+    AuthStageModule,
     TaxonomyModule,
     DealersModule,
     PartsDealersModule,

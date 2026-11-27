@@ -12,6 +12,8 @@ const KEYS = {
   taxonomyBrands: 'taxonomy:brands:active',
   taxonomyDistricts: 'taxonomy:districts',
   taxonomyCategoriesPublic: 'taxonomy:categories:public',
+  heroSlides: 'home:hero-slides',
+  authStageImage: 'auth:stage-image',
   dashboard: 'dashboard:summary',
 } as const;
 
@@ -112,6 +114,14 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
       KEYS.taxonomyDistricts,
       KEYS.taxonomyCategoriesPublic,
     );
+  }
+
+  invalidateHeroSlides() {
+    return this.del(KEYS.heroSlides);
+  }
+
+  invalidateAuthStageImage() {
+    return this.del(KEYS.authStageImage);
   }
 
   invalidateDashboard() {

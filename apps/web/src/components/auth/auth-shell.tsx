@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
 import { AuthBikeStage } from '@/components/auth/auth-bike-stage';
+import type { AuthStageImage } from '@/lib/auth-stage-image';
 import { t, type Locale } from '@/lib/i18n';
 
 export function AuthShell({
@@ -10,11 +11,13 @@ export function AuthShell({
   title,
   subtitle,
   children,
+  stageImage = null,
 }: {
   locale: Locale;
   title: string;
   subtitle: string;
   children: ReactNode;
+  stageImage?: AuthStageImage | null;
 }) {
   const stageRef = useRef<HTMLElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -113,7 +116,7 @@ export function AuthShell({
 
       {/* Bike layer — bleeds under the form on desktop */}
       <div className="auth-desktop-stage pointer-events-none absolute z-[1] hidden overflow-hidden lg:inset-y-[2%] lg:right-[28%] lg:bottom-[26%] lg:left-[-8%] lg:block">
-        <AuthBikeStage />
+        <AuthBikeStage image={stageImage} />
       </div>
 
       {/* Content overlay — stack from the top on small screens; fill the stage from lg */}

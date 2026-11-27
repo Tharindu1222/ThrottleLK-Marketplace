@@ -17,9 +17,16 @@ describe('assertSafeImageBuffer', () => {
     expect(assertSafeImageBuffer(webp, 'image/webp')).toBe('image/webp');
   });
 
-  it('rejects MIME/magic mismatch and HTML polyglots', () => {
+  it('rejects MIME/magic mismatch and markup-first files', () => {
     expect(() => assertSafeImageBuffer(jpeg, 'image/png')).toThrow();
     const html = Buffer.from('<html><script>alert(1)</script>........', 'utf8');
     expect(() => assertSafeImageBuffer(html, 'image/jpeg')).toThrow();
+  });
+
+  it('accepts PNGs that embed SVG metadata in the header region', () => {
+    const withSvgMeta = Buffer.alloc(320, 0);
+    png.copy(withSvgMeta, 0);
+    withSvgMeta.write('image/svg+xml\0\0\0\twbidb<svg width="716" height=', 40);
+    expect(assertSafeImageBuffer(withSvgMeta, 'image/png')).toBe('image/png');
   });
 });

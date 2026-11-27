@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/i18n';
 import { t } from '@/lib/i18n';
+import type { HeroSlide } from '@/lib/hero-bikes';
 import { pickPopularHomeBrands } from '@/lib/home-shop';
 import { HomeHeroRail } from './home-hero-rail';
 import { HomeHeroSearch } from './home-hero-search';
@@ -17,10 +18,12 @@ export function HomeHero({
   locale,
   districts,
   brands,
+  heroSlides,
 }: {
   locale: Locale;
   districts: HomeHeroDistrict[];
   brands: HomeHeroBrand[];
+  heroSlides: HeroSlide[];
 }) {
   const popular = pickPopularHomeBrands(brands);
 
@@ -52,7 +55,7 @@ export function HomeHero({
       />
       </div>
 
-      <div className="relative z-10 mx-auto grid w-full min-w-0 max-w-[1360px] gap-6 px-5 pt-8 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-stretch lg:gap-x-8 lg:gap-y-6 lg:px-10 lg:pt-10 lg:pb-12 xl:px-12">
+      <div className="relative z-10 mx-auto grid w-full min-w-0 max-w-[1360px] gap-3 px-5 pt-6 pb-6 sm:gap-4 sm:px-8 sm:pt-8 sm:pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-stretch lg:gap-x-8 lg:gap-y-6 lg:px-10 lg:pt-10 lg:pb-12 xl:px-12">
         <div className="relative z-20 order-1 flex min-w-0 w-full flex-col justify-center">
             <p className="flex w-full min-w-0 max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs font-semibold tracking-[0.16em] text-white/65 uppercase lg:justify-start lg:text-left">
               <span
@@ -71,8 +74,8 @@ export function HomeHero({
               {t(locale, 'support')}
             </p>
           </div>
-          <div className="order-3 min-w-0 max-w-full lg:order-2">
-            <HomeHeroShowcase locale={locale} />
+          <div className="order-3 -mt-1 min-w-0 max-w-full max-lg:-mt-2 lg:order-2 lg:mt-0">
+            <HomeHeroShowcase locale={locale} slides={heroSlides} />
           </div>
 
         <HomeHeroSearch locale={locale} districts={districts} />

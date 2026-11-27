@@ -10,7 +10,7 @@ export const LOGO_MAX_WIDTH = 512;
 export const PUBLIC_IMAGE_CACHE_CONTROL =
   'public, max-age=31536000, immutable';
 
-export type MarketplaceImagePreset = 'photo' | 'avatar' | 'logo';
+export type MarketplaceImagePreset = 'photo' | 'avatar' | 'logo' | 'hero';
 
 export type EncodedMarketplaceImage = {
   display: { buffer: Buffer; contentType: 'image/webp' };

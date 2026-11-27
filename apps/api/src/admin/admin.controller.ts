@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFile,
   UseGuards,
@@ -25,8 +26,11 @@ import {
   adminCreatePartListingSchema,
   adminCreatePartsDealerSchema,
   adminCreateUserSchema,
+  adminReorderHeroSlidesSchema,
   adminResolveReportSchema,
+  adminUpdateAuthStageImageSchema,
   adminUpdateDealerSchema,
+  adminUpdateHeroSlideSchema,
   adminUpdateListingSchema,
   adminUpdatePartListingSchema,
   adminUpdatePartsDealerSchema,
@@ -47,8 +51,11 @@ import {
   type AdminCreatePartListingInput,
   type AdminCreatePartsDealerInput,
   type AdminCreateUserInput,
+  type AdminReorderHeroSlidesInput,
   type AdminResolveReportInput,
+  type AdminUpdateAuthStageImageInput,
   type AdminUpdateDealerInput,
+  type AdminUpdateHeroSlideInput,
   type AdminUpdateListingInput,
   type AdminUpdatePartListingInput,
   type AdminUpdatePartsDealerInput,
@@ -74,6 +81,8 @@ import { PartListingsService } from '../part-listings/part-listings.service';
 import { PartsDealerImagesService } from '../parts-dealers/parts-dealer-images.service';
 import { PartsDealersService } from '../parts-dealers/parts-dealers.service';
 import { ReportsService } from '../reports/reports.service';
+import { AuthStageImageService } from '../auth-stage/auth-stage-image.service';
+import { HeroSlidesService } from '../hero/hero-slides.service';
 import { CategoryCoverService } from '../taxonomy/category-cover.service';
 import { BrandLogoService } from '../taxonomy/brand-logo.service';
 import { TaxonomyService } from '../taxonomy/taxonomy.service';
@@ -104,6 +113,8 @@ export class AdminController {
     private readonly taxonomy: TaxonomyService,
     private readonly categoryCovers: CategoryCoverService,
     private readonly brandLogos: BrandLogoService,
+    private readonly heroSlides: HeroSlidesService,
+    private readonly authStageImage: AuthStageImageService,
     private readonly users: UsersService,
     private readonly admin: AdminService,
     private readonly audit: AdminAuditService,
@@ -479,6 +490,186 @@ export class AdminController {
       success: true,
       data: await this.categoryCovers.removeCover(id),
     };
+  }
+
+  @Get('hero-slides')
+  async listHeroSlides(): Promise<ApiSuccess<unknown>> {
+    return { success: true, data: await this.heroSlides.listAdmin() };
+  }
+
+  @RateLimit('upload')
+  @Post('hero-slides')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async createHeroSlide(
+    @CurrentUser() actor: User,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: { alt?: string; scale?: string; align?: string },
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.heroSlides.create(file, {
+      alt: body?.alt,
+      scale: body?.scale,
+      align: body?.align,
+    });
+    await this.audit.record(actor, 'hero_slide.create', 'hero_slide', data.id);
+    return { success: true, data };
+  }
+
+  @Patch('hero-slides/:id')
+  async updateHeroSlide(
+    @CurrentUser() actor: User,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(adminUpdateHeroSlideSchema))
+    body: AdminUpdateHeroSlideInput,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.heroSlides.update(id, body);
+    await this.audit.record(
+      actor,
+      'hero_slide.update',
+      'hero_slide',
+      id,
+      JSON.stringify(body),
+    );
+    return { success: true, data };
+  }
+
+  @RateLimit('upload')
+  @Post('hero-slides/:id/image')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async replaceHeroSlideImage(
+    @CurrentUser() actor: User,
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.heroSlides.replaceImage(id, file);
+    await this.audit.record(
+      actor,
+      'hero_slide.replace_image',
+      'hero_slide',
+      id,
+    );
+    return { success: true, data };
+  }
+
+  @Put('hero-slides/reorder')
+  async reorderHeroSlides(
+    @CurrentUser() actor: User,
+    @Body(new ZodValidationPipe(adminReorderHeroSlidesSchema))
+    body: AdminReorderHeroSlidesInput,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.heroSlides.reorder(body.ids);
+    await this.audit.record(
+      actor,
+      'hero_slide.reorder',
+      'hero_slide',
+      null,
+      JSON.stringify(body),
+    );
+    return { success: true, data };
+  }
+
+  @Delete('hero-slides/:id')
+  async deleteHeroSlide(
+    @CurrentUser() actor: User,
+    @Param('id') id: string,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.heroSlides.remove(id);
+    await this.audit.record(actor, 'hero_slide.delete', 'hero_slide', id);
+    return { success: true, data };
+  }
+
+  @Get('auth-stage-image')
+  async getAuthStageImage(): Promise<ApiSuccess<unknown>> {
+    return { success: true, data: await this.authStageImage.getAdmin() };
+  }
+
+  @RateLimit('upload')
+  @Post('auth-stage-image')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async upsertAuthStageImage(
+    @CurrentUser() actor: User,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: { alt?: string; scale?: string; align?: string },
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.authStageImage.upsert(file, {
+      alt: body?.alt,
+      scale: body?.scale,
+      align: body?.align,
+    });
+    await this.audit.record(
+      actor,
+      'auth_stage_image.upsert',
+      'auth_stage_image',
+      data.id,
+    );
+    return { success: true, data };
+  }
+
+  @Patch('auth-stage-image')
+  async updateAuthStageImage(
+    @CurrentUser() actor: User,
+    @Body(new ZodValidationPipe(adminUpdateAuthStageImageSchema))
+    body: AdminUpdateAuthStageImageInput,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.authStageImage.update(body);
+    await this.audit.record(
+      actor,
+      'auth_stage_image.update',
+      'auth_stage_image',
+      data.id,
+      JSON.stringify(body),
+    );
+    return { success: true, data };
+  }
+
+  @RateLimit('upload')
+  @Post('auth-stage-image/image')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+    }),
+  )
+  async replaceAuthStageImageFile(
+    @CurrentUser() actor: User,
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.authStageImage.replaceImage(file);
+    await this.audit.record(
+      actor,
+      'auth_stage_image.replace_image',
+      'auth_stage_image',
+      data.id,
+    );
+    return { success: true, data };
+  }
+
+  @Delete('auth-stage-image')
+  async deleteAuthStageImage(
+    @CurrentUser() actor: User,
+  ): Promise<ApiSuccess<unknown>> {
+    const data = await this.authStageImage.remove();
+    await this.audit.record(
+      actor,
+      'auth_stage_image.delete',
+      'auth_stage_image',
+      data.id,
+    );
+    return { success: true, data };
   }
 
   @RateLimit('upload')

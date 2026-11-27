@@ -9,6 +9,11 @@ import type { HomeBrand } from '@/components/home/home-brand-grid';
 import type { BrowseListingCard } from '@/components/listing-card';
 import type { BrowsePartCard } from '@/components/part-card';
 import { apiGet } from '@/lib/api';
+import {
+  mapApiHeroSlides,
+  type ApiHeroSlide,
+  type HeroSlide,
+} from '@/lib/hero-bikes';
 import { isLocale, type Locale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/seo';
 
@@ -48,7 +53,7 @@ export default async function HomePage({
   if (!isLocale(raw)) notFound();
   const locale = raw as Locale;
 
-  const [brands, districts, preview] = await Promise.all([
+  const [brands, districts, preview, heroSlideRows] = await Promise.all([
     apiGet<HomeBrand[]>('/api/v1/brands').catch(() => [] as HomeBrand[]),
     apiGet<District[]>('/api/v1/locations/districts').catch(
       () => [] as District[],
@@ -59,14 +64,23 @@ export default async function HomePage({
       bikes: [] as BrowseListingCard[],
       parts: [] as BrowsePartCard[],
     })),
+    apiGet<ApiHeroSlide[]>('/api/v1/home/hero-slides').catch(
+      () => [] as ApiHeroSlide[],
+    ),
   ]);
 
   const previewBikes = preview.bikes.slice(0, 8);
   const previewParts = preview.parts.slice(0, 8);
+  const heroSlides: HeroSlide[] = mapApiHeroSlides(heroSlideRows);
 
   return (
     <main className="w-full min-w-0 max-w-full max-lg:overflow-x-clip">
-      <HomeHero locale={locale} districts={districts} brands={brands} />
+      <HomeHero
+        locale={locale}
+        districts={districts}
+        brands={brands}
+        heroSlides={heroSlides}
+      />
       <HomeShop locale={locale} brands={brands} />
 
       <HomeScrollReveals>

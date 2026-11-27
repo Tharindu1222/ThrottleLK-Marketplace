@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminAuditModule } from '../admin/admin-audit.module';
 import { Listing } from '../listings/listing.entity';
 import { ListingsModule } from '../listings/listings.module';
+import { HeroModule } from '../hero/hero.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PartListing } from '../part-listings/part-listing.entity';
 import { PartListingsModule } from '../part-listings/part-listings.module';
@@ -32,6 +33,7 @@ import { PromotionsService } from './promotions.service';
     ListingsModule,
     PartListingsModule,
     NotificationsModule,
+    HeroModule,
     AdminAuditModule,
     PayHereModule,
     ListingPackagesModule,

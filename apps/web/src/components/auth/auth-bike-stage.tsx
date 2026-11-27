@@ -1,15 +1,28 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import {
+  authStageJustifyClass,
+  DEFAULT_AUTH_BIKE_SRC,
+  type AuthStageImage,
+} from '@/lib/auth-stage-image';
 
-const BIKE_SRC =
-  '/images/bike/3cd99af1e73ba8f8e1985b681bbd4b6e-removebg-preview.png';
-
-export function AuthBikeStage({ className = '' }: { className?: string }) {
+export function AuthBikeStage({
+  className = '',
+  image,
+}: {
+  className?: string;
+  image?: AuthStageImage | null;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bikeRef = useRef<HTMLImageElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
+
+  const src = image?.imageUrl || DEFAULT_AUTH_BIKE_SRC;
+  const alt = image?.alt || '';
+  const adminScale = image?.scale && image.scale > 0 ? image.scale : 1;
+  const align = image?.align ?? 'left';
 
   useEffect(() => {
     const root = rootRef.current;
@@ -33,12 +46,15 @@ export function AuthBikeStage({ className = '' }: { className?: string }) {
         return;
       }
 
+      const introScale = 1.12 * adminScale;
+      const floatScale = 1.14 * adminScale;
+
       const ctx = gsap.context(() => {
         gsap.set(bike, {
           opacity: 0,
           x: -60,
           y: 28,
-          scale: 0.95,
+          scale: 0.95 * adminScale,
           rotate: -3,
         });
         gsap.set(glow, { opacity: 0, scale: 0.7 });
@@ -53,7 +69,7 @@ export function AuthBikeStage({ className = '' }: { className?: string }) {
               opacity: 1,
               x: 0,
               y: 0,
-              scale: 1.12,
+              scale: introScale,
               rotate: 0,
               duration: 1.2,
             },
@@ -68,7 +84,7 @@ export function AuthBikeStage({ className = '' }: { className?: string }) {
           defaults: { ease: 'sine.inOut' },
         });
         float
-          .to(bike, { y: -12, rotate: 1.1, scale: 1.14, duration: 2.6 })
+          .to(bike, { y: -12, rotate: 1.1, scale: floatScale, duration: 2.6 })
           .to(glow, { scale: 1.15, opacity: 0.95, duration: 2.6 }, 0)
           .to(shadow, { scaleX: 0.95, opacity: 0.35, duration: 2.6 }, 0);
       }, root);
@@ -79,12 +95,12 @@ export function AuthBikeStage({ className = '' }: { className?: string }) {
       cancelled = true;
       revert?.();
     };
-  }, []);
+  }, [adminScale, src, align]);
 
   return (
     <div
       ref={rootRef}
-      className={`pointer-events-none relative flex h-full w-full items-center justify-center overflow-hidden ${className}`}
+      className={`pointer-events-none relative flex h-full w-full items-center overflow-hidden ${authStageJustifyClass(align)} ${className}`}
     >
       <div
         ref={glowRef}
@@ -94,8 +110,9 @@ export function AuthBikeStage({ className = '' }: { className?: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={bikeRef}
-        src={BIKE_SRC}
-        alt=""
+        key={src}
+        src={src}
+        alt={alt}
         className="relative z-[1] max-h-full w-auto max-w-full object-contain drop-shadow-[0_28px_50px_rgba(0,0,0,0.55)] select-none lg:max-w-[145%]"
         draggable={false}
       />

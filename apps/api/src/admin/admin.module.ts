@@ -12,6 +12,8 @@ import { PartsDealersModule } from '../parts-dealers/parts-dealers.module';
 import { PromoRequest } from '../promotions/promo-request.entity';
 import { Report } from '../reports/report.entity';
 import { ReportsModule } from '../reports/reports.module';
+import { AuthStageModule } from '../auth-stage/auth-stage.module';
+import { HeroModule } from '../hero/hero.module';
 import { TaxonomyModule } from '../taxonomy/taxonomy.module';
 import { UsersModule } from '../users/users.module';
 import { AdminAuditModule } from './admin-audit.module';
@@ -26,6 +28,8 @@ import { AdminService } from './admin.service';
     PartListingsModule,
     ReportsModule,
     TaxonomyModule,
+    HeroModule,
+    AuthStageModule,
     UsersModule,
     AdminAuditModule,
     TypeOrmModule.forFeature([

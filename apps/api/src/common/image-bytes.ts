@@ -2,8 +2,6 @@ import { BadRequestException } from '@nestjs/common';
 
 export type ImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
 
-const POLYLOT = /<\s*(html|script|iframe|svg)\b|<\?php|<%/i;
-
 export function sniffImageMime(buffer: Buffer): ImageMime | null {
   if (buffer.length < 12) return null;
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
@@ -49,16 +47,9 @@ export function assertSafeImageBuffer(
       },
     });
   }
-  const head = buffer.subarray(0, Math.min(buffer.length, 512)).toString('utf8');
-  if (POLYLOT.test(head)) {
-    throw new BadRequestException({
-      success: false,
-      error: {
-        code: 'INVALID_TYPE',
-        message: 'File contains embedded markup and was rejected',
-      },
-    });
-  }
+  // Do not scan image bytes for "<svg"/HTML — many legit PNGs embed SVG
+  // previews or XMP in the first 512 bytes. Magic sniff already rejects
+  // markup-first polyglots; sharp re-encode strips residual metadata.
   return sniff;
 }
 
