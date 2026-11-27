@@ -299,6 +299,11 @@ export function AccountSidebar({ locale }: { locale: Locale }) {
     } catch {
       // clear anyway
     } finally {
+      // Always clear HttpOnly cookies via the same-origin route, even if the API failed.
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      }).catch(() => undefined);
       clearSession();
       window.location.href = `/${locale}`;
     }

@@ -151,6 +151,11 @@ export function SiteHeader({
     } catch {
       // clear local session anyway
     } finally {
+      // Always clear HttpOnly cookies via the same-origin route, even if the API failed.
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+      }).catch(() => undefined);
       clearSession();
       setUser(null);
       setAccountOpen(false);

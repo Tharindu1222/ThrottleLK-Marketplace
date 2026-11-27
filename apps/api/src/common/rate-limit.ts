@@ -10,6 +10,7 @@ export const RATE_LIMITS = {
   auth: { ttl: 60_000, limit: 5 },
   login: { ttl: 60_000, limit: 8 },
   refresh: { ttl: 60_000, limit: 30 },
+  logout: { ttl: 60_000, limit: 60 },
   write: { ttl: 60_000, limit: 30 },
   favourite: { ttl: 60_000, limit: 40 },
   upload: { ttl: 60_000, limit: 15 },

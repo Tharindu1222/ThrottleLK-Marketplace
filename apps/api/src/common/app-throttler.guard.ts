@@ -12,6 +12,9 @@ import {
 export class AppThrottlerGuard extends ThrottlerGuard {
   protected async shouldSkip(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
+    // The internal key (SSR) must never lift credential-endpoint limits.
+    const path = req.originalUrl ?? req.url ?? req.path ?? '';
+    if (path.includes('/auth/')) return false;
     return isInternalApiRequest(req.headers[INTERNAL_RATE_LIMIT_HEADER]);
   }
 

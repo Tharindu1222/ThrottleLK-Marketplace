@@ -5,6 +5,22 @@ const DEFAULTS = new Set([
   'changeme',
 ]);
 
+/** Catch copy-pasted example / tutorial values even when they are long enough. */
+const WEAK_SECRET = /change-me|changeme|dev-only|example|placeholder|not-a-secret/i;
+
+function assertSecret(
+  name: 'JWT_ACCESS_SECRET' | 'JWT_REFRESH_SECRET',
+  value: string,
+  production: boolean,
+) {
+  if (DEFAULTS.has(value) || WEAK_SECRET.test(value)) {
+    throw new Error(`${name} must not be a default or example placeholder value`);
+  }
+  if (production && value.length < 32) {
+    throw new Error(`${name} must be a unique value of at least 32 characters`);
+  }
+}
+
 export function requireJwtSecrets(
   env: Record<string, string | undefined>,
   options?: { production?: boolean },
@@ -20,20 +36,10 @@ export function requireJwtSecrets(
   if (!refresh) {
     throw new Error('JWT_REFRESH_SECRET must be set');
   }
-  if (production) {
-    if (DEFAULTS.has(access) || access.length < 32) {
-      throw new Error(
-        'JWT_ACCESS_SECRET must be a unique value of at least 32 characters',
-      );
-    }
-    if (DEFAULTS.has(refresh) || refresh.length < 32) {
-      throw new Error(
-        'JWT_REFRESH_SECRET must be a unique value of at least 32 characters',
-      );
-    }
-    if (access === refresh) {
-      throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ');
-    }
+  assertSecret('JWT_ACCESS_SECRET', access, production);
+  assertSecret('JWT_REFRESH_SECRET', refresh, production);
+  if (access === refresh) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ');
   }
   return { access, refresh };
 }

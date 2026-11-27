@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
+import { createCsrfMiddleware } from './common/csrf.middleware';
 import { requireJwtSecrets } from './common/jwt-secrets';
 import { requireTurnstileSecret } from './common/turnstile';
 import { AppModule } from './app.module';
@@ -41,6 +42,7 @@ async function bootstrap() {
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
+  app.use(createCsrfMiddleware());
   app.setGlobalPrefix('api/v1', {
     exclude: ['health'],
   });

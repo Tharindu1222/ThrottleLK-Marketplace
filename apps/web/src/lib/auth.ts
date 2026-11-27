@@ -27,7 +27,15 @@ export function sessionUserHint(user: AuthUser): AuthUser {
   };
 }
 
+/** Tokens used to live in localStorage; remove any leftovers from old sessions. */
+export function purgeLegacyTokenStorage() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('throttlelk_access');
+  localStorage.removeItem('throttlelk_refresh');
+}
+
 export function saveSession(data: { user: AuthUser }) {
+  purgeLegacyTokenStorage();
   localStorage.setItem(USER_KEY, JSON.stringify(sessionUserHint(data.user)));
   window.dispatchEvent(new Event('throttlelk-session'));
 }
@@ -45,8 +53,7 @@ export function getRefreshToken(): string | null {
 export function clearSession() {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(USER_KEY);
-  localStorage.removeItem('throttlelk_access');
-  localStorage.removeItem('throttlelk_refresh');
+  purgeLegacyTokenStorage();
   window.dispatchEvent(new Event('throttlelk-session'));
 }
 
@@ -56,6 +63,7 @@ export function syncAccessCookie() {
 
 export function getStoredUser(): AuthUser | null {
   if (typeof window === 'undefined') return null;
+  purgeLegacyTokenStorage();
   const raw = localStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {

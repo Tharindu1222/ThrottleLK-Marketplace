@@ -83,8 +83,16 @@ export function decodeOauthCookie(raw: string | undefined): GoogleOauthState | n
   }
 }
 
+/** Match auth cookies: Secure when production or WEB_URL is https. */
+export function oauthCookieSecure(): boolean {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    (process.env.WEB_URL ?? '').trim().toLowerCase().startsWith('https://')
+  );
+}
+
 export function oauthCookieHeader(value: string, maxAge = COOKIE_MAX_AGE_SECONDS): string {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = oauthCookieSecure() ? '; Secure' : '';
   return `${GOOGLE_OAUTH_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
 

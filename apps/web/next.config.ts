@@ -62,6 +62,25 @@ function imageRemotePatterns() {
   return patterns;
 }
 
+/** Origins of configured R2/image hosts (env), for CSP img-src / connect-src. */
+function r2Origins(): string[] {
+  const origins = new Set<string>();
+  for (const raw of [
+    process.env.R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_IMAGE_HOST,
+  ]) {
+    if (!raw) continue;
+    try {
+      const url = new URL(raw);
+      if (url.protocol === 'https:') origins.add(url.origin);
+    } catch {
+      /* ignore invalid env */
+    }
+  }
+  return [...origins];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
@@ -84,6 +103,32 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV !== 'production';
+    const r2 = r2Origins();
+    const imgSources = [
+      "'self'",
+      'data:',
+      'blob:',
+      'https://*.r2.dev',
+      'https://*.r2.cloudflarestorage.com',
+      'https://*.googleusercontent.com',
+      'https://www.google-analytics.com',
+      'https://*.google-analytics.com',
+      'https://www.googletagmanager.com',
+      'https://*.clarity.ms',
+      ...r2,
+    ];
+    const connectSources = [
+      "'self'",
+      'https://challenges.cloudflare.com',
+      'https://www.clarity.ms',
+      'https://*.clarity.ms',
+      'https://www.google-analytics.com',
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://www.googletagmanager.com',
+      'https://*.googleapis.com',
+      ...r2,
+    ];
     return [
       {
         source: '/_next/static/:path*',
@@ -116,13 +161,16 @@ const nextConfig: NextConfig = {
           },
           {
             key: 'Content-Security-Policy',
+            // script-src keeps 'unsafe-inline': Next hydration, JSON-LD and the
+            // Clarity bootstrap are inline. A nonce / strict-dynamic policy needs
+            // middleware-generated CSP (and dynamic rendering for every page).
             value: [
               "default-src 'self'",
               `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.clarity.ms https://scripts.clarity.ms${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https:",
+              `img-src ${imgSources.join(' ')}`,
               "font-src 'self' data:",
-              "connect-src 'self' https:",
+              `connect-src ${connectSources.join(' ')}`,
               "frame-src https://challenges.cloudflare.com",
               // Omit in dev. `frame-ancestors *` still blocks chrome-extension
               // parents, which is how U-Eyes embeds the phone preview.
@@ -130,6 +178,7 @@ const nextConfig: NextConfig = {
               "base-uri 'self'",
               "form-action 'self' https://sandbox.payhere.lk https://www.payhere.lk",
               "object-src 'none'",
+              ...(isDev ? [] : ['upgrade-insecure-requests']),
             ].join('; '),
           },
         ],

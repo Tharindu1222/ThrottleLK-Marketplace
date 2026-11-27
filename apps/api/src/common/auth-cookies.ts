@@ -28,7 +28,11 @@ export function readCookie(
   for (const part of cookieHeader.split(';')) {
     const [rawKey, ...rest] = part.trim().split('=');
     if (rawKey === name) {
-      return decodeURIComponent(rest.join('='));
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return undefined;
+      }
     }
   }
   return undefined;
@@ -38,4 +42,30 @@ export function isProductionEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   return env.NODE_ENV === 'production';
+}
+
+/**
+ * Secure flag and __Host- names apply in production or whenever the public web
+ * origin is HTTPS (e.g. staging with NODE_ENV!=production).
+ */
+export function useSecureCookies(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    isProductionEnv(env) ||
+    (env.WEB_URL ?? '').trim().toLowerCase().startsWith('https://')
+  );
+}
+
+/**
+ * Read an auth cookie. Secure deployments accept only the __Host- name, so a
+ * planted plain `tlk_*` cookie from a sibling subdomain is never trusted.
+ */
+export function readAuthCookie(
+  cookieHeader: string | undefined,
+  kind: 'access' | 'refresh',
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  return readCookie(
+    cookieHeader,
+    authCookieNames(useSecureCookies(env))[kind],
+  );
 }

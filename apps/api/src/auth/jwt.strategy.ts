@@ -1,18 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
+import { InjectRepository } from '@nestjs/typeorm';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import {
-  authCookieNames,
-  isProductionEnv,
-  readCookie,
-} from '../common/auth-cookies';
+import { Repository } from 'typeorm';
+import { readAuthCookie } from '../common/auth-cookies';
 import { requireJwtSecrets } from '../common/jwt-secrets';
 import { UsersService } from '../users/users.service';
+import { RefreshSession } from './refresh-session.entity';
 
 interface JwtPayload {
   sub: string;
   email: string;
+  sid?: string;
 }
 
 @Injectable()
@@ -20,6 +20,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     config: ConfigService,
     private readonly usersService: UsersService,
+    @InjectRepository(RefreshSession)
+    private readonly sessions: Repository<RefreshSession>,
   ) {
     const { access } = requireJwtSecrets({
       NODE_ENV: config.get<string>('NODE_ENV') ?? process.env.NODE_ENV,
@@ -32,16 +34,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         ExtractJwt.fromAuthHeaderAsBearerToken(),
-        (req: { headers?: { cookie?: string } }) => {
-          const production = isProductionEnv();
-          const names = authCookieNames(production);
-          const header = req?.headers?.cookie;
-          return (
-            readCookie(header, names.access) ??
-            readCookie(header, authCookieNames(false).access) ??
-            null
-          );
-        },
+        (req: { headers?: { cookie?: string } }) =>
+          readAuthCookie(req?.headers?.cookie, 'access') ?? null,
       ]),
       ignoreExpiration: false,
       secretOrKey: access,
@@ -50,6 +44,23 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    // Tokens issued before `sid` existed stay valid until they expire (15m).
+    if (payload.sid) {
+      const session = await this.sessions.findOne({
+        where: { id: payload.sid },
+      });
+      if (
+        !session ||
+        session.revokedAt ||
+        session.userId !== payload.sub ||
+        session.absoluteExpiresAt.getTime() <= Date.now()
+      ) {
+        throw new UnauthorizedException({
+          success: false,
+          error: { code: 'SESSION_INVALID', message: 'Session is not valid' },
+        });
+      }
+    }
     const user = await this.usersService.findByIdOrThrow(payload.sub);
     if (user.status !== 'active') {
       throw new UnauthorizedException({

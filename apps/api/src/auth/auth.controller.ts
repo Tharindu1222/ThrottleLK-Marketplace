@@ -15,6 +15,8 @@ import {
 } from '@throttlelk/validation';
 import { z } from 'zod';
 
+const emptyBodySchema = z.object({}).strip().default({});
+
 const googleCallbackSchema = z.object({
   code: z.string().trim().min(1).max(2048),
   state: z.string().trim().min(1).max(512),
@@ -29,8 +31,8 @@ const googleCallbackSchema = z.object({
 import {
   authCookieNames,
   authCookieOptions,
-  isProductionEnv,
-  readCookie,
+  readAuthCookie,
+  useSecureCookies,
 } from '../common/auth-cookies';
 import { RateLimit } from '../common/rate-limit';
 import { assertRequestCaptcha } from '../common/turnstile';
@@ -87,30 +89,25 @@ export class AuthController {
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body(new ZodValidationPipe(z.object({ refreshToken: z.string().min(10).optional() })))
-    body: { refreshToken?: string },
+    @Body(new ZodValidationPipe(emptyBodySchema)) _body: Record<string, never>,
   ): Promise<ApiSuccess<{ user: unknown }>> {
-    const token = body.refreshToken ?? this.refreshFromRequest(req);
-    const data = await this.authService.refresh(token ?? '');
+    const data = await this.authService.refresh(
+      this.refreshFromRequest(req) ?? '',
+    );
     this.setAuthCookies(res, data.accessToken, data.refreshToken);
     return { success: true, data: { user: data.user } };
   }
 
-  @RateLimit('write')
+  @RateLimit('logout')
   @Post('logout')
   async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-    @Body(
-      new ZodValidationPipe(
-        z.object({ refreshToken: z.string().min(10).optional() }),
-      ),
-    )
-    body: { refreshToken?: string },
+    @Body(new ZodValidationPipe(emptyBodySchema)) _body: Record<string, never>,
   ): Promise<ApiSuccess<unknown>> {
-    const token = body.refreshToken ?? this.refreshFromRequest(req);
-    const data = await this.authService.logout(token);
+    const data = await this.authService.logout(this.refreshFromRequest(req));
     this.clearAuthCookies(res);
+    res.setHeader('Clear-Site-Data', '"cookies"');
     return { success: true, data };
   }
 
@@ -163,12 +160,7 @@ export class AuthController {
   }
 
   private refreshFromRequest(req: Request): string | undefined {
-    const header = req.headers.cookie;
-    const production = isProductionEnv();
-    return (
-      readCookie(header, authCookieNames(production).refresh) ??
-      readCookie(header, authCookieNames(false).refresh)
-    );
+    return readAuthCookie(req.headers.cookie, 'refresh');
   }
 
   private setAuthCookies(
@@ -176,7 +168,7 @@ export class AuthController {
     accessToken: string,
     refreshToken: string,
   ) {
-    const production = isProductionEnv();
+    const production = useSecureCookies();
     const names = authCookieNames(production);
     res.cookie(
       names.access,
@@ -190,11 +182,21 @@ export class AuthController {
     );
   }
 
+  /** Clear every name/secure variant so planted or stale cookies go away too. */
   private clearAuthCookies(res: Response) {
-    const production = isProductionEnv();
-    for (const names of [authCookieNames(production), authCookieNames(false)]) {
-      res.clearCookie(names.access, { path: '/', httpOnly: true, sameSite: 'lax', secure: production });
-      res.clearCookie(names.refresh, { path: '/', httpOnly: true, sameSite: 'lax', secure: production });
+    for (const production of [true, false]) {
+      const names = authCookieNames(production);
+      for (const secure of [true, false]) {
+        // Browsers ignore Secure=false for __Host- names; harmless to send.
+        const opts = {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'lax' as const,
+          secure,
+        };
+        res.clearCookie(names.access, opts);
+        res.clearCookie(names.refresh, opts);
+      }
     }
   }
 }

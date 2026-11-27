@@ -5,6 +5,7 @@ import {
   encodeOauthCookie,
   GOOGLE_OAUTH_COOKIE,
   googleRedirectUri,
+  oauthCookieSecure,
   parseLocale,
 } from '@/lib/google-oauth';
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      secure: process.env.NODE_ENV === 'production',
+      secure: oauthCookieSecure(),
       maxAge: 10 * 60,
     },
   );

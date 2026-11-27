@@ -384,4 +384,33 @@ describe('AuthService', () => {
     }
     expect(sessions.save).not.toHaveBeenCalled();
   });
+
+  it('returns INVALID_CREDENTIALS (via dummy hash compare) for an unknown email', async () => {
+    const { service, usersService } = createHarness();
+    usersService.findByEmail.mockResolvedValue(null);
+
+    await expect(
+      service.login({ email: 'nobody@example.com', password: 'password1' }),
+    ).rejects.toMatchObject({ response: { error: { code: 'INVALID_CREDENTIALS' } } });
+  });
+
+  it('reports ACCOUNT_DISABLED only after the password matches', async () => {
+    const { service, usersService, sessions } = createHarness();
+    const passwordHash = await bcrypt.hash('password1', 10);
+    usersService.findByEmail.mockResolvedValue({
+      id: 'user-1',
+      email: 'ada@example.com',
+      passwordHash,
+      status: 'suspended',
+      roles: [],
+    });
+
+    await expect(
+      service.login({ email: 'ada@example.com', password: 'wrong-pass' }),
+    ).rejects.toMatchObject({ response: { error: { code: 'INVALID_CREDENTIALS' } } });
+    await expect(
+      service.login({ email: 'ada@example.com', password: 'password1' }),
+    ).rejects.toMatchObject({ response: { error: { code: 'ACCOUNT_DISABLED' } } });
+    expect(sessions.save).not.toHaveBeenCalled();
+  });
 });

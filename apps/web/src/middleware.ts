@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { accessCookieName, refreshCookieName } from '@/lib/session-cookie';
 
 const locales = ['en', 'si'] as const;
 const defaultLocale = 'en';
@@ -12,12 +13,11 @@ function localeFromPath(pathname: string): (typeof locales)[number] {
   );
 }
 
+// Secure deployments trust only __Host- cookies; dev uses the plain names.
 function hasSessionCookie(request: NextRequest): boolean {
   return Boolean(
-    request.cookies.get('__Host-tlk_access')?.value ||
-      request.cookies.get('tlk_access')?.value ||
-      request.cookies.get('__Host-tlk_refresh')?.value ||
-      request.cookies.get('tlk_refresh')?.value,
+    request.cookies.get(accessCookieName())?.value ||
+      request.cookies.get(refreshCookieName())?.value,
   );
 }
 

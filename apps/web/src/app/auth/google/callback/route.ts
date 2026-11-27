@@ -8,6 +8,7 @@ import {
   internalApiBase,
   localeFromNextPath,
   safeEqual,
+  webBaseUrl,
 } from '@/lib/google-oauth';
 
 export const dynamic = 'force-dynamic';
@@ -40,11 +41,19 @@ export async function GET(request: NextRequest) {
       return fail(locale, 'google_failed');
     }
 
+    // Server-to-server: send Origin so CSRF accepts us even without the path exempt.
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      origin: webBaseUrl(),
+    };
+    const internalKey = process.env.INTERNAL_API_KEY?.trim();
+    if (internalKey) headers['x-throttlelk-internal'] = internalKey;
+
     const apiResponse = await fetch(
       `${internalApiBase()}/api/v1/auth/google/callback`,
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers,
         body: JSON.stringify({
           code,
           state,

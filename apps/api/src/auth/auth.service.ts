@@ -21,6 +21,7 @@ import type {
 } from '@throttlelk/validation';
 import { EmailService } from '../notifications/email.service';
 import { requireJwtSecrets } from '../common/jwt-secrets';
+import { BCRYPT_COST } from '../common/password-hash';
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { AuthToken, type AuthTokenType } from './auth-token.entity';
@@ -62,7 +63,13 @@ export class AuthService {
 
   async login(input: LoginInput) {
     const user = await this.usersService.findByEmail(input.email);
-    if (!user) {
+    // Always run one bcrypt compare so unknown emails and Google-only accounts
+    // cost the same as a wrong password.
+    const match = await bcrypt.compare(
+      input.password,
+      user?.passwordHash || (await dummyPasswordHash()),
+    );
+    if (!user || !user.passwordHash || !match) {
       throw new UnauthorizedException({
         success: false,
         error: {
@@ -75,26 +82,6 @@ export class AuthService {
       throw new UnauthorizedException({
         success: false,
         error: { code: 'ACCOUNT_DISABLED', message: 'Account is not active' },
-      });
-    }
-    // Google-only accounts have no password. Same error as a wrong password.
-    if (!user.passwordHash) {
-      throw new UnauthorizedException({
-        success: false,
-        error: {
-          code: 'INVALID_CREDENTIALS',
-          message: 'Invalid email or password',
-        },
-      });
-    }
-    const match = await bcrypt.compare(input.password, user.passwordHash);
-    if (!match) {
-      throw new UnauthorizedException({
-        success: false,
-        error: {
-          code: 'INVALID_CREDENTIALS',
-          message: 'Invalid email or password',
-        },
       });
     }
     return this.issueTokens(user);
@@ -267,6 +254,7 @@ export class AuthService {
         email: string;
       }>(refreshToken, {
         secret: this.jwtSecrets().refresh,
+        algorithms: ['HS256'],
       });
       const session = await this.sessions.findOne({
         where: { tokenHash: this.hashToken(refreshToken) },
@@ -281,6 +269,9 @@ export class AuthService {
       }
       if (verdict !== 'ok' || !session) {
         throw new Error('session invalid');
+      }
+      if (session.absoluteExpiresAt.getTime() <= Date.now()) {
+        throw new Error('session absolute lifetime exceeded');
       }
       const revoked = await this.sessions
         .createQueryBuilder()
@@ -297,7 +288,9 @@ export class AuthService {
       if (user.status !== 'active') {
         throw new Error('account disabled');
       }
-      return this.issueTokens(user);
+      return this.issueTokens(user, {
+        absoluteExpiresAt: session.absoluteExpiresAt,
+      });
     } catch {
       throw new UnauthorizedException({
         success: false,
@@ -455,8 +448,36 @@ export class AuthService {
     return row;
   }
 
-  private async issueTokens(user: User) {
-    const payload = { sub: user.id, email: user.email, jti: randomUUID() };
+  private async issueTokens(
+    user: User,
+    opts?: { absoluteExpiresAt?: Date },
+  ) {
+    const now = Date.now();
+    const absoluteExpiresAt =
+      opts?.absoluteExpiresAt ?? new Date(now + SESSION_ABSOLUTE_MS);
+    const refreshExpiresAt = new Date(
+      Math.min(now + REFRESH_TTL_MS, absoluteExpiresAt.getTime()),
+    );
+    const refreshTtlSeconds = Math.max(
+      1,
+      Math.floor((refreshExpiresAt.getTime() - now) / 1000),
+    );
+    // Session row first so its id can be bound into both JWTs as `sid`.
+    const session = await this.sessions.save(
+      this.sessions.create({
+        userId: user.id,
+        tokenHash: randomUUID(),
+        expiresAt: refreshExpiresAt,
+        absoluteExpiresAt,
+        revokedAt: null,
+      }),
+    );
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      sid: session.id,
+      jti: randomUUID(),
+    };
     const secrets = this.jwtSecrets();
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: secrets.access,
@@ -464,22 +485,26 @@ export class AuthService {
     });
     const refreshToken = await this.jwtService.signAsync(payload, {
       secret: secrets.refresh,
-      expiresIn: '7d',
+      expiresIn: refreshTtlSeconds,
     });
-    await this.sessions.save(
-      this.sessions.create({
-        userId: user.id,
-        tokenHash: this.hashToken(refreshToken),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60_000),
-        revokedAt: null,
-      }),
-    );
+    session.tokenHash = this.hashToken(refreshToken);
+    await this.sessions.save(session);
     return {
       accessToken,
       refreshToken,
       user: this.usersService.toPublic(user),
     };
   }
+}
+
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60_000;
+const SESSION_ABSOLUTE_MS = 30 * 24 * 60 * 60_000;
+
+let dummyHashPromise: Promise<string> | undefined;
+/** Precomputed once; used to equalise login timing for missing users. */
+function dummyPasswordHash(): Promise<string> {
+  dummyHashPromise ??= bcrypt.hash(randomBytes(16).toString('hex'), BCRYPT_COST);
+  return dummyHashPromise;
 }
 
 function googleDisplayNames(profile: TokenPayload): {
