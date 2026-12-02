@@ -56,7 +56,6 @@ const STATUSES = [
   'rejected',
   'paused',
   'sold',
-  'expired',
 ] as const;
 
 const emptyForm = {
@@ -92,7 +91,6 @@ function statusTone(status: string) {
     case 'pending_review':
       return 'bg-[var(--admin-info)]/15 text-[var(--admin-info)]';
     case 'rejected':
-    case 'expired':
       return 'bg-[var(--admin-danger)]/15 text-[var(--admin-danger)]';
     case 'paused':
       return 'bg-[var(--admin-warning)]/15 text-[var(--admin-warning)]';

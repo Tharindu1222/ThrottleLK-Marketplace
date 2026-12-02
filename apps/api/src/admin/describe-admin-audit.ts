@@ -19,6 +19,8 @@ const RESOURCES: Record<string, string> = {
   settings: 'promo_settings',
   requests: 'promo_request',
   placements: 'promo_placement',
+  articles: 'article',
+  'article-categories': 'article_category',
 };
 
 export type AdminAuditDescription = {

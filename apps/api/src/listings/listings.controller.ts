@@ -333,19 +333,6 @@ export class ListingsController {
 
   @UseGuards(JwtAuthGuard)
   @RateLimit('write')
-  @Post(':id/renew')
-  async renew(
-    @CurrentUser() user: User,
-    @Param('id') id: string,
-  ): Promise<ApiSuccess<unknown>> {
-    return {
-      success: true,
-      data: await this.listingsService.renew(user, id),
-    };
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @RateLimit('write')
   @Post(':id/mark-sold')
   async markSold(
     @CurrentUser() user: User,

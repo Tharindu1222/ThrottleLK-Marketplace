@@ -178,7 +178,7 @@ export function SiteHeader({
   const mobileRuleClass = dark ? 'border-white/10' : 'border-black/10';
 
   return (
-    <header className="h-16 sm:h-[4.25rem]">
+    <header className="h-16 shrink-0 sm:h-[4.25rem]">
       <div
         className={
           dark
@@ -204,6 +204,9 @@ export function SiteHeader({
           </Link>
           <Link href={`/${locale}/dealers`} className={navLinkClass}>
             {t(locale, 'dealersNav')}
+          </Link>
+          <Link href={`/${locale}/blog`} className={navLinkClass}>
+            {t(locale, 'blogNav')}
           </Link>
         </nav>
 
@@ -402,6 +405,13 @@ export function SiteHeader({
               onClick={() => setMenuOpen(false)}
             >
               {t(locale, 'dealersNav')}
+            </Link>
+            <Link
+              href={`/${locale}/blog`}
+              className={mobileLinkClass}
+              onClick={() => setMenuOpen(false)}
+            >
+              {t(locale, 'blogNav')}
             </Link>
             <div className={`my-1 flex max-w-full flex-wrap items-center gap-1 border-y py-1 ${mobileRuleClass} ${iconWrapClass}`}>
               <LanguageSwitcher locale={locale} />

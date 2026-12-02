@@ -44,6 +44,38 @@ describe('cacheControlForRequest', () => {
     ).toBe(PUBLIC_LIST);
   });
 
+  it('short-caches the public article list and category list', () => {
+    for (const path of ['/api/v1/articles', '/api/v1/article-categories']) {
+      expect(
+        cacheControlForRequest({
+          method: 'GET',
+          path,
+          search: '?locale=en&page=1',
+          hasAuthCookie: false,
+          hasAuthorization: false,
+        }),
+      ).toBe(PUBLIC_LIST);
+    }
+    expect(
+      cacheControlForRequest({
+        method: 'GET',
+        path: '/api/v1/articles',
+        search: '?q=touring',
+        hasAuthCookie: false,
+        hasAuthorization: false,
+      }),
+    ).toBe(PRIVATE);
+    expect(
+      cacheControlForRequest({
+        method: 'GET',
+        path: '/api/v1/admin/articles',
+        search: '',
+        hasAuthCookie: false,
+        hasAuthorization: false,
+      }),
+    ).toBe(PRIVATE);
+  });
+
   it('caches public catalog reads even when a session cookie is present', () => {
     expect(
       cacheControlForRequest({

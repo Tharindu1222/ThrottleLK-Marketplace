@@ -409,25 +409,6 @@ export class NotificationsService {
     });
   }
 
-  async partListingExpired(
-    ownerUserId: string,
-    listing: { id: string; title: string; slug: string; kind: string },
-  ) {
-    return this.notifyUser({
-      userId: ownerUserId,
-      type: 'part_listing_expired',
-      title: 'Part listing expired',
-      message: `"${listing.title}" is no longer in public search. Renew it to publish again.`,
-      data: {
-        partListingId: listing.id,
-        slug: listing.slug,
-        kind: listing.kind,
-      },
-      emailSubject: 'Your ThrottleLK part listing expired',
-      emailHtml: `<p>Your part listing <strong>${escapeHtml(listing.title)}</strong> expired and was removed from public search. Renew it from your account to publish again.</p>`,
-    });
-  }
-
   async partListingRejected(
     ownerUserId: string,
     listing: { id: string; title: string; slug: string; kind: string },
@@ -569,50 +550,6 @@ export class NotificationsService {
       },
       emailSubject: `New match: ${listing.title}`,
       emailHtml: `<p>A new listing <strong>${escapeHtml(listing.title)}</strong> matches your saved search <strong>${escapeHtml(listing.searchName)}</strong>.</p>`,
-    });
-  }
-
-  async listingExpired(
-    sellerId: string,
-    listing: { id: string; title: string; slug?: string },
-  ) {
-    return this.notifyUser({
-      userId: sellerId,
-      type: 'listing_expired',
-      title: 'Listing expired',
-      message: `"${listing.title}" is no longer in public search. Renew it to publish again.`,
-      data: { listingId: listing.id, slug: listing.slug },
-      emailSubject: 'Your ThrottleLK listing expired',
-      emailHtml: `<p>Your listing <strong>${escapeHtml(listing.title)}</strong> expired and was removed from public search. Renew it from your account to publish again.</p>`,
-    });
-  }
-
-  async listingExpiringSoon(
-    userId: string,
-    listing: {
-      id: string;
-      title: string;
-      slug: string;
-      expiresAt: Date;
-      kind?: string;
-    },
-  ) {
-    const part = Boolean(listing.kind);
-    const until = listing.expiresAt.toLocaleDateString('en-LK', {
-      timeZone: 'Asia/Colombo',
-    });
-    return this.notifyUser({
-      userId,
-      type: part ? 'part_listing_expiring_soon' : 'listing_expiring_soon',
-      title: 'Listing expires soon',
-      message: `"${listing.title}" expires on ${until}. Review it in your account.`,
-      eventKey: `expiring:${listing.id}:${listing.expiresAt.toISOString()}`,
-      data: {
-        [part ? 'partListingId' : 'listingId']: listing.id,
-        slug: listing.slug,
-        kind: listing.kind,
-        expiresAt: listing.expiresAt.toISOString(),
-      },
     });
   }
 

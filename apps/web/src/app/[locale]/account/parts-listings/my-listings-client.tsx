@@ -454,22 +454,6 @@ function ListingActions({
           {deleteBtn}
         </>
       ) : null}
-      {listing.status === 'expired' ? (
-        <>
-          {editBtn}
-          <button
-            type="button"
-            disabled={busy}
-            className={btnAccent}
-            onClick={() =>
-              runAction(listing.id, `/api/v1/part-listings/${listing.id}/renew`)
-            }
-          >
-            <span className="truncate">{t(locale, 'renewListing')}</span>
-          </button>
-          {deleteBtn}
-        </>
-      ) : null}
     </div>
   );
 }

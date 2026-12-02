@@ -414,7 +414,7 @@ test('QA-03: all migrations bootstrap an empty schema and rerun without work', a
     await runner.release();
   }
 });
-test('QA-04: paused/expired material edits cannot resume or renew without review', async () => {
+test('QA-04: paused/expired material edits cannot resume without review', async () => {
   for (const status of ['paused', 'expired']) {
     const b = await bike({ status });
     assert.equal(
@@ -422,14 +422,12 @@ test('QA-04: paused/expired material edits cannot resume or renew without review
       'pending_review',
     );
     await assert.rejects(bikes.resume(seller, b.id));
-    await assert.rejects(bikes.renew(seller, b.id));
     const p = await part({ status });
     assert.equal(
       (await parts.update(seller, p.id, { title: 'Edited part' })).status,
       'pending_review',
     );
     await assert.rejects(parts.resume(seller, p.id));
-    await assert.rejects(parts.renew(seller, p.id));
   }
 });
 test('QA-05/11: owner gallery changes require review and sold bikes remain sold', async () => {
@@ -599,24 +597,10 @@ test('QA-08/09: immutable checkout price/benefits and old callbacks cannot settl
     'chargedback',
   );
 });
-test('QA-12/13: expired parts and suspended sellers/shops are hidden across public reads', async () => {
-  const expired = await part({ expiresAt: new Date(Date.now() - 1000) });
-  await assert.rejects(parts.getPublicByIdOrSlug(expired.id));
-  await assert.rejects(
-    parts.contact(expired.id, {
-      buyerName: 'Buyer',
-      buyerPhone: '0771234567',
-      message: 'Hello',
-    }),
-  );
-  const images = new PartListingImagesService(
-    repo(PartListingImage),
-    repo(PartListing),
-    repo(PartsDealer),
-    storage,
-    cache,
-  );
-  await assert.rejects(images.listForListing(expired.id));
+test('QA-12/13: past expiresAt does not hide parts; suspended sellers/shops are hidden across public reads', async () => {
+  const stale = await part({ expiresAt: new Date(Date.now() - 1000) });
+  await parts.getPublicByIdOrSlug(stale.id);
+  assert.equal((await parts.browseCardsByIds([stale.id])).length, 1);
   const b = await bike({ dealerId: dealer.id });
   const p = await part();
   assert.ok((await bikes.browseCardsByIds([b.id])).length === 1);
@@ -756,7 +740,7 @@ test('QA-16/17: linked inventory follows edits and clearing; mileage zero persis
   assert.equal(item.costPriceLkr, null);
   assert.equal(item.purchaseDate, null);
 });
-test('QA-19/20: category cycles reject; expiry transaction locks release and concurrent jobs expire once', async () => {
+test('QA-19/20: category cycles reject; advisory locks release; past expiresAt does not hide ads', async () => {
   const categories = new PartCategoriesService(
     repo(PartCategory),
     repo(PartListing),
@@ -775,15 +759,11 @@ test('QA-19/20: category cycles reject; expiry transaction locks release and con
     1,
   );
   const late = await bike({ expiresAt: new Date(Date.now() - 1000) });
-  const jobs = await Promise.all([bikes.expireStale(), bikes.expireStale()]);
-  assert.equal(
-    jobs.reduce((sum, job) => sum + job.expired, 0),
-    1,
-  );
   assert.equal(
     (await repo(Listing).findOneByOrFail({ id: late.id })).status,
-    'expired',
+    'active',
   );
+  assert.equal((await bikes.browseCardsByIds([late.id])).length, 1);
   const runner = db.createQueryRunner();
   await runner.connect();
   await runner.startTransaction();
@@ -913,32 +893,6 @@ test('Notifications: preference updates merge concurrently and queued mail respe
   assert.equal(await repo(NotificationEmail).countBy({ notificationId: suppressed.id }), 0);
   assert.ok(!(await alerts.listForUser(buyer.id)).items.some((row) => row.id === suppressed.id));
   await db.query('UPDATE users SET notification_preferences = $1::jsonb WHERE id = $2', ['{}', buyer.id]);
-});
-
-test('Notifications: expiring reminders target public listings and deduplicate until renewal', async () => {
-  const { alerts } = notificationServices();
-  const originalBikes = bikes.notifications;
-  const originalParts = parts.notifications;
-  bikes.notifications = alerts; parts.notifications = alerts;
-  try {
-    const now = new Date();
-    const active = await bike({ expiresAt: new Date(now.getTime() + 2 * 86400000) });
-    const paused = await bike({ status: 'paused' });
-    const distant = await bike({ expiresAt: new Date(now.getTime() + 5 * 86400000) });
-    const p = await part({ kind: 'modified' });
-    await bikes.sendExpiringReminders(now); await parts.sendExpiringReminders(now);
-    await bikes.sendExpiringReminders(now); await parts.sendExpiringReminders(now);
-    const key = `expiring:${active.id}:${active.expiresAt.toISOString()}`;
-    assert.equal(await repo(Notification).countBy({ eventKey: key }), 1);
-    assert.equal(await repo(Notification).countBy({ eventKey: `expiring:${paused.id}:${paused.expiresAt.toISOString()}` }), 0);
-    assert.equal(await repo(Notification).countBy({ eventKey: `expiring:${distant.id}:${distant.expiresAt.toISOString()}` }), 0);
-    const partAlert = await repo(Notification).findOneByOrFail({ eventKey: `expiring:${p.id}:${p.expiresAt.toISOString()}` });
-    assert.equal(partAlert.type, 'part_listing_expiring_soon'); assert.equal(partAlert.dataJson.partListingId, p.id); assert.equal(partAlert.dataJson.kind, 'modified');
-    const renewed = new Date(now.getTime() + 86400000);
-    await repo(Listing).update(active.id, { expiresAt: renewed });
-    await bikes.sendExpiringReminders(now);
-    assert.equal(await repo(Notification).countBy({ eventKey: `expiring:${active.id}:${renewed.toISOString()}` }), 1);
-  } finally { bikes.notifications = originalBikes; parts.notifications = originalParts; }
 });
 
 test('Notifications: exhausted, old, and changed-recipient deliveries are not sent', async () => {

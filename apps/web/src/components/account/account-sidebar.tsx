@@ -318,7 +318,7 @@ export function AccountSidebar({ locale }: { locale: Locale }) {
       <aside
         data-account-nav="grouped"
         aria-busy="true"
-        className="flex w-full min-w-0 flex-col gap-3 px-4 pt-4 lg:sticky lg:top-[4.25rem] lg:h-[calc(100svh-4.25rem)] lg:w-[260px] lg:shrink-0 lg:gap-0 lg:self-start lg:px-0 lg:pt-0 xl:w-[280px]"
+        className="flex w-full min-w-0 shrink-0 flex-col gap-3 px-4 pt-4 lg:min-h-0 lg:w-[260px] lg:self-stretch lg:gap-0 lg:overflow-hidden lg:px-0 lg:pt-0 xl:w-[280px]"
       >
         <div className="flex w-full min-w-0 gap-2 overflow-hidden pb-1 lg:hidden">
           <div className="h-11 w-28 animate-pulse rounded-full bg-black/10" />
@@ -349,7 +349,7 @@ export function AccountSidebar({ locale }: { locale: Locale }) {
   return (
     <aside
       data-account-nav="grouped"
-      className="flex w-full min-w-0 flex-col gap-3 px-4 pt-4 lg:sticky lg:top-[4.25rem] lg:h-[calc(100svh-4.25rem)] lg:w-[260px] lg:shrink-0 lg:gap-0 lg:self-start lg:px-0 lg:pt-0 xl:w-[280px]"
+      className="flex w-full min-w-0 shrink-0 flex-col gap-3 px-4 pt-4 lg:min-h-0 lg:w-[260px] lg:self-stretch lg:gap-0 lg:overflow-hidden lg:px-0 lg:pt-0 xl:w-[280px]"
     >
       {/* Mobile chips — same order as desktop, no section titles */}
       <nav
@@ -399,7 +399,7 @@ export function AccountSidebar({ locale }: { locale: Locale }) {
 
         <nav
           aria-label={t(locale, 'accountNav')}
-          className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2 pb-2"
         >
           {sections.map((section) => (
             <div key={section.id} className="pt-3 first:pt-2">

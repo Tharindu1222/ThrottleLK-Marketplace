@@ -212,3 +212,25 @@ describe('describeAdminMutation', () => {
     });
   });
 });
+
+describe('describeAdminMutation articles', () => {
+  it('maps article mutations to the article resource', () => {
+    expect(
+      describeAdminMutation({
+        method: 'PATCH',
+        routePath: '/api/v1/admin/articles/:id',
+        params: { id: 'article-1' },
+      }),
+    ).toMatchObject({ action: 'article.update', entityType: 'article', entityId: 'article-1' });
+    expect(
+      describeAdminMutation({ method: 'POST', routePath: '/api/v1/admin/articles/images' }),
+    ).toMatchObject({ action: 'article.image.upload', entityType: 'article' });
+    expect(
+      describeAdminMutation({
+        method: 'DELETE',
+        routePath: '/api/v1/admin/article-categories/:id',
+        params: { id: 'c1' },
+      }),
+    ).toMatchObject({ action: 'article_category.delete', entityType: 'article_category' });
+  });
+});

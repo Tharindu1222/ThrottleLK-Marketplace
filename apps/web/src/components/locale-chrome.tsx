@@ -54,7 +54,13 @@ export function LocaleChrome({
 
   return (
     <BreadcrumbLabelProvider>
-      <div className="flex min-h-screen min-w-0 max-w-full flex-col">
+      <div
+        className={
+          isAccount
+            ? 'flex h-svh min-w-0 max-w-full flex-col overflow-hidden'
+            : 'flex min-h-screen min-w-0 max-w-full flex-col'
+        }
+      >
         <a
           href="#main-content"
           className="skip-link"
@@ -65,7 +71,7 @@ export function LocaleChrome({
         {showBreadcrumbs ? <SiteBreadcrumbs locale={locale} /> : null}
         <div
           id="main-content"
-          className={`${isDealerApply ? '' : 'flex min-w-0 flex-1 flex-col'} relative z-0 max-w-full`}
+          className={`${isDealerApply ? '' : 'flex min-w-0 flex-1 flex-col'} ${isAccount ? 'min-h-0 overflow-hidden' : ''} relative z-0 max-w-full`}
           style={
             showTray
               ? { paddingBottom: 'max(5rem, var(--compare-tray-offset, 0px))' }

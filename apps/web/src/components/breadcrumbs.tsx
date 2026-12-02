@@ -66,6 +66,7 @@ function staticLabel(locale: Locale, segment: string): string | null {
     sell: t(locale, 'sell'),
     compare: t(locale, 'compare'),
     guides: t(locale, 'guidesNav'),
+    blog: t(locale, 'blogNav'),
     locations: t(locale, 'locationsNav'),
     sellers: t(locale, 'sellersNav'),
     account: t(locale, 'accountNav'),
@@ -113,6 +114,7 @@ function isLinkablePath(segments: string[]): boolean {
   )
     return true;
 
+  if (path === 'blog') return true;
   if (path === 'guides') return true;
   if (a === 'guides' && b && segments.length === 2) return true;
 

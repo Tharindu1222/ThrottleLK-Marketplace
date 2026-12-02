@@ -58,3 +58,55 @@ export interface ApiErrorBody {
     details?: unknown;
   };
 }
+
+export type ArticleStatus = 'draft' | 'published' | 'scheduled';
+
+export type ArticleLocale = 'en' | 'si';
+
+export interface ArticleCategory {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSi: string;
+  count?: number;
+}
+
+export interface ArticleListItem {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  coverImageUrl: string | null;
+  coverAlt: string | null;
+  locale: ArticleLocale;
+  category: Pick<ArticleCategory, 'id' | 'slug' | 'nameEn' | 'nameSi'> | null;
+  tags: string[];
+  /** null only for drafts (admin endpoints); public endpoints always return a string. */
+  publishedAt: string | null;
+  readingMinutes: number;
+  viewCount: number;
+}
+
+export interface ArticleDetail extends ArticleListItem {
+  contentHtml: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  updatedAt: string;
+  status: ArticleStatus;
+}
+
+export interface ArticleInput {
+  title: string;
+  slug?: string;
+  excerpt: string;
+  contentHtml: string;
+  coverImageUrl?: string | null;
+  coverAlt?: string | null;
+  locale: ArticleLocale;
+  categoryId?: string | null;
+  tags: string[];
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}

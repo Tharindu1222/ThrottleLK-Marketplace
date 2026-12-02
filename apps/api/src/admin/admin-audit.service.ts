@@ -25,6 +25,7 @@ export const AUDIT_AREAS: Record<string, readonly string[]> = {
   taxonomy: ['brand', 'model', 'district', 'city', 'category'],
   promotions: ['promo_request', 'promo_placement'],
   monetize: ['promo_package', 'promo_bank_account', 'promo_settings', 'listing_package'],
+  content: ['article', 'article_category'],
   users: ['user'],
   reports: ['report'],
 };

@@ -28,8 +28,6 @@ import { assertEmailVerified } from '../common/email-verified';
 import { preferredCoverUrl } from '../common/image-variants';
 import { paginationMeta, parsePageLimit } from '../common/pagination';
 import { slugify } from '../common/slugify';
-import { expireActiveRows } from '../listings/expire-stale';
-import { computeExpiresAt, isPubliclyListed } from '../listings/listing-expiry';
 import { escapeLikePattern, searchTokens } from '../listings/listings.service';
 import { Listing } from '../listings/listing.entity';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -238,28 +236,6 @@ export class PartListingsService {
     }
     listing.status = 'active';
     if (!listing.publishedAt) listing.publishedAt = new Date();
-    if (!isPubliclyListed('active', listing.expiresAt)) {
-      listing.expiresAt = computeExpiresAt(new Date());
-    }
-    await this.partListings.save(listing);
-    this.bumpDashboard();
-    return this.getOwnedDetail(owner.id, listing.id);
-  }
-
-  async renew(owner: User, id: string): Promise<any> {
-    const listing = await this.getOwned(owner.id, id);
-    if (listing.status !== 'expired') {
-      throw new BadRequestException({
-        success: false,
-        error: {
-          code: 'INVALID_STATUS',
-          message: 'Only expired listings can be renewed',
-        },
-      });
-    }
-    listing.status = 'active';
-    if (!listing.publishedAt) listing.publishedAt = new Date();
-    listing.expiresAt = computeExpiresAt(new Date());
     await this.partListings.save(listing);
     this.bumpDashboard();
     return this.getOwnedDetail(owner.id, listing.id);
@@ -681,10 +657,7 @@ export class PartListingsService {
         'partsDealer.slug',
       ])
       .where('l.status = :status', { status: 'active' })
-      .andWhere(publicPartSql('l'))
-      .andWhere('(l.expires_at IS NULL OR l.expires_at > :now)', {
-        now: new Date(),
-      });
+      .andWhere(publicPartSql('l'));
 
     if (kind === 'accessory') {
       qb.andWhere('l.kind = :kind', { kind: 'accessory' })
@@ -1039,7 +1012,6 @@ export class PartListingsService {
     }
     listing.status = 'active';
     listing.publishedAt = new Date();
-    listing.expiresAt = computeExpiresAt(listing.publishedAt);
     listing.rejectionReason = null;
     const saved = await this.partListings.save(listing);
     this.bumpDashboard();
@@ -1111,56 +1083,6 @@ export class PartListingsService {
     return saved;
   }
 
-  async expireStale(now = new Date()) {
-    const { expired, backfilled } = await this.partListings.manager.transaction(
-      (manager) =>
-        expireActiveRows({
-          query: (sql, params) => manager.query(sql, params),
-          table: 'part_listings',
-          lockKey: 710_002,
-          now,
-        }),
-    );
-    for (const row of expired) {
-      const listing = await this.partListings.findOne({
-        where: { id: row.id },
-        relations: ['partsDealer', 'partsDealer.owner'],
-      });
-      const ownerUserId = listing?.partsDealer?.ownerUserId;
-      if (!listing || !ownerUserId) continue;
-      dispatchNotification(() => this.notifications.partListingExpired(ownerUserId, {
-        id: listing.id,
-        title: listing.title,
-        slug: listing.slug,
-        kind: listing.kind,
-      }));
-    }
-    if (expired.length) this.bumpDashboard();
-    return { expired: expired.length, backfilled };
-  }
-
-  async sendExpiringReminders(now = new Date()) {
-    const soon = new Date(now.getTime() + 3 * 86_400_000);
-    let after: string | null = null;
-    for (;;) {
-      const query = this.partListings.createQueryBuilder('l')
-        .leftJoinAndSelect('l.partsDealer', 'shop')
-        .where(publicPartSql('l'))
-        .andWhere('l.expires_at > :now AND l.expires_at <= :soon', { now, soon })
-        .orderBy('l.id', 'ASC').take(100);
-      if (after) query.andWhere('l.id > :after', { after });
-      const rows = await query.getMany();
-      for (const listing of rows) {
-        if (!listing.expiresAt) continue;
-        await this.notifications.listingExpiringSoon(listing.partsDealer.ownerUserId, {
-          id: listing.id, title: listing.title, slug: listing.slug, kind: listing.kind, expiresAt: listing.expiresAt,
-        });
-      }
-      if (rows.length < 100) return;
-      after = rows[rows.length - 1].id;
-    }
-  }
-
   async purgeOldViewEvents(now = new Date()) {
     const cutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
     const result = await this.engagementEvents
@@ -1203,7 +1125,6 @@ export class PartListingsService {
         district: { id: true, name: true },
         city: { id: true, name: true },
         status: true,
-        expiresAt: true,
         partsDealer: {
           id: true,
           name: true,
@@ -1249,11 +1170,7 @@ export class PartListingsService {
     },
   ) {
     qb.where('l.status = :status', { status: 'active' })
-      .andWhere(publicPartSql('l'))
-      .andWhere(publicPartSql('l'))
-      .andWhere('(l.expires_at IS NULL OR l.expires_at > :now)', {
-        now: new Date(),
-      });
+      .andWhere(publicPartSql('l'));
     if (filters.kind) {
       qb.andWhere('l.kind = :kind', { kind: filters.kind });
     }

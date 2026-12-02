@@ -36,8 +36,6 @@ import { UsersService } from '../users/users.service';
 import { ListingEngagementEvent } from './listing-engagement-event.entity';
 import { ListingImage } from './listing-image.entity';
 import { ListingInquiry } from './listing-inquiry.entity';
-import { expireActiveRows } from './expire-stale';
-import { computeExpiresAt, isPubliclyListed } from './listing-expiry';
 import { Listing } from './listing.entity';
 import { ListingPackagesService } from '../listing-packages/listing-packages.service';
 import { SavedSearchesService } from '../saved-searches/saved-searches.service';
@@ -269,9 +267,6 @@ export class ListingsService {
     listing.status = 'active';
     listing.rejectionReason = null;
     if (!listing.publishedAt) listing.publishedAt = new Date();
-    if (!isPubliclyListed('active', listing.expiresAt)) {
-      listing.expiresAt = computeExpiresAt(new Date());
-    }
     const saved = await this.listings.save(listing);
     this.bumpDashboard();
     this.queueSavedSearchMatches(saved);
@@ -478,10 +473,7 @@ export class ListingsService {
         'city.name',
       ])
       .where('l.status = :status', { status: 'active' })
-      .andWhere(publicBikeSql('l'))
-      .andWhere('(l.expires_at IS NULL OR l.expires_at > :now)', {
-        now: new Date(),
-      });
+      .andWhere(publicBikeSql('l'));
 
     if (filters.brandId)
       qb.andWhere('l.brand_id = :brandId', { brandId: filters.brandId });
@@ -816,7 +808,6 @@ export class ListingsService {
   private markActive(listing: Listing) {
     listing.status = 'active';
     if (!listing.publishedAt) listing.publishedAt = new Date();
-    listing.expiresAt = computeExpiresAt(new Date());
     listing.rejectionReason = null;
   }
 
@@ -919,7 +910,6 @@ export class ListingsService {
         createdAt: true,
         viewCount: true,
         status: true,
-        expiresAt: true,
         seller: { id: true, status: true },
         dealer: { id: true, status: true, owner: { id: true, status: true } },
         brand: { id: true, name: true },
@@ -1424,66 +1414,6 @@ export class ListingsService {
     }));
     this.queueSavedSearchMatches(saved);
     return saved;
-  }
-
-  async renew(seller: User, id: string): Promise<Listing> {
-    const listing = await this.getOwned(seller.id, id);
-    if (listing.status !== 'expired') {
-      throw new BadRequestException({
-        success: false,
-        error: {
-          code: 'INVALID_STATUS',
-          message: 'Only expired listings can be renewed',
-        },
-      });
-    }
-    this.markActive(listing);
-    const saved = await this.listings.save(listing);
-    this.bumpDashboard();
-    this.queueSavedSearchMatches(saved);
-    return saved;
-  }
-
-  async expireStale(now = new Date()) {
-    const { expired, backfilled } = await this.listings.manager.transaction(
-      (manager) =>
-        expireActiveRows({
-          query: (sql, params) => manager.query(sql, params),
-          table: 'listings',
-          lockKey: 710_001,
-          now,
-        }),
-    );
-    for (const listing of expired) {
-      dispatchNotification(() => this.notifications.listingExpired(listing.sellerId, {
-        id: listing.id,
-        title: listing.title,
-        slug: listing.slug,
-      }));
-    }
-    if (expired.length) this.bumpDashboard();
-    return { expired: expired.length, backfilled };
-  }
-
-  async sendExpiringReminders(now = new Date()) {
-    const soon = new Date(now.getTime() + 3 * 86_400_000);
-    let after: string | null = null;
-    for (;;) {
-      const query = this.listings.createQueryBuilder('l')
-        .where(publicBikeSql('l'))
-        .andWhere('l.expires_at > :now AND l.expires_at <= :soon', { now, soon })
-        .orderBy('l.id', 'ASC').take(100);
-      if (after) query.andWhere('l.id > :after', { after });
-      const rows = await query.getMany();
-      for (const listing of rows) {
-        if (!listing.expiresAt) continue;
-        await this.notifications.listingExpiringSoon(listing.sellerId, {
-          id: listing.id, title: listing.title, slug: listing.slug, expiresAt: listing.expiresAt,
-        });
-      }
-      if (rows.length < 100) return;
-      after = rows[rows.length - 1].id;
-    }
   }
 
   async purgeOldViewEvents(now = new Date()) {

@@ -7,6 +7,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
     { href: `/${locale}/about`, key: 'aboutNav' as const },
     { href: `/${locale}/contact`, key: 'contactNav' as const },
     { href: `/${locale}/guides`, key: 'contactGuides' as const },
+    { href: `/${locale}/blog`, key: 'blogNav' as const },
     { href: `/${locale}/terms`, key: 'legalTermsLink' as const },
     { href: `/${locale}/privacy`, key: 'legalPrivacyLink' as const },
     { href: `/${locale}/rules`, key: 'legalRulesLink' as const },

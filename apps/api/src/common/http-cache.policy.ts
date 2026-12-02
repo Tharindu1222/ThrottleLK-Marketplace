@@ -67,6 +67,8 @@ function isPublicListPath(path: string): boolean {
     path === '/api/v1/rider-accessories' ||
     path === '/api/v1/home/marketplace-preview' ||
     path === '/api/v1/home/hero-slides' ||
+    path === '/api/v1/articles' ||
+    path === '/api/v1/article-categories' ||
     path === '/api/v1/auth/stage-image' ||
     path === '/api/v1/listings/seo-slugs' ||
     path === '/api/v1/part-listings/seo-slugs' ||

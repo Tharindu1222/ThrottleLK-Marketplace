@@ -183,24 +183,6 @@ describe('NotificationsService durable delivery', () => {
     ).rejects.toThrow('Queue failure');
     expect(rows.size).toBe(0);
   });
-  it('deduplicates expiring reminders while allowing a reminder after renewal', async () => {
-    const { service, rows, deliveries } = makeService([]);
-    const listing = {
-      id: 'bike-1',
-      title: 'Honda',
-      slug: 'honda',
-      expiresAt: new Date('2026-10-20T00:00:00Z'),
-    };
-    await service.listingExpiringSoon('seller-1', listing);
-    await service.listingExpiringSoon('seller-1', listing);
-    expect(rows.size).toBe(1);
-    expect(deliveries.save).toHaveBeenCalledTimes(1);
-    await service.listingExpiringSoon('seller-1', {
-      ...listing,
-      expiresAt: new Date('2026-11-20T00:00:00Z'),
-    });
-    expect(rows.size).toBe(2);
-  });
   it('preserves part identity in warnings', async () => {
     const { service } = makeService([]);
     expect(

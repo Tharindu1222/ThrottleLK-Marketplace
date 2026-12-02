@@ -16,6 +16,7 @@ export const AUDIT_AREA_FILTERS = [
   { id: 'taxonomy', label: 'Taxonomy' },
   { id: 'promotions', label: 'Promotions' },
   { id: 'monetize', label: 'Monetize' },
+  { id: 'content', label: 'Content' },
   { id: 'reports', label: 'Reports' },
   { id: 'users', label: 'Users' },
 ] as const;
@@ -26,6 +27,7 @@ const AREA_LABEL: Record<string, string> = {
   taxonomy: 'Taxonomy',
   promotions: 'Promotions',
   monetize: 'Monetize',
+  content: 'Content',
   users: 'Users',
   reports: 'Reports',
 };
@@ -36,6 +38,7 @@ const AREA_TYPES: Record<string, readonly string[]> = {
   taxonomy: ['brand', 'model', 'district', 'city', 'category'],
   promotions: ['promo_request', 'promo_placement'],
   monetize: ['promo_package', 'promo_bank_account', 'promo_settings', 'listing_package'],
+  content: ['article', 'article_category'],
   users: ['user'],
   reports: ['report'],
 };

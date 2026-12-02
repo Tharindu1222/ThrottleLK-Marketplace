@@ -29,7 +29,6 @@ function makeService(
     listingPendingReview: jest.fn(async () => undefined),
     listingApproved: jest.fn(),
     listingRejected: jest.fn(),
-    listingExpired: jest.fn(),
     listingInquiry: jest.fn(),
     priceDrop: jest.fn(),
   };
@@ -1036,7 +1035,7 @@ describe('ListingsService launch hardening', () => {
     expect(clauses.some((sql) => sql.includes('mileage'))).toBe(true);
   });
 
-  it('excludes listings that are past expires_at', async () => {
+  it('does not filter public listings on expires_at', async () => {
     const publicQb = {
       leftJoinAndSelect: jest.fn().mockReturnThis(),
       select: jest.fn().mockReturnThis(),
@@ -1073,40 +1072,23 @@ describe('ListingsService launch hardening', () => {
     });
 
     const clauses = publicQb.andWhere.mock.calls.map((call) => String(call[0]));
-    expect(clauses.some((sql) => sql.includes('expires_at'))).toBe(true);
+    expect(clauses.some((sql) => sql.includes('expires_at'))).toBe(false);
     expect(clauses.some((sql) => sql.includes('registration_year'))).toBe(true);
     expect(publicQb.orderBy).toHaveBeenCalledWith('l.viewCount', 'DESC');
   });
 
-  it('renews an expired listing and sets a new expiry', async () => {
-    const { service, row, listingsRepo } = makeService({
-      id: 'listing-1',
-      sellerId: seller.id,
-      status: 'expired',
-      publishedAt: new Date('2026-01-01T00:00:00.000Z'),
-    });
-
-    const saved = await service.renew(seller, row.id);
-
-    expect(saved.status).toBe('active');
-    expect(saved.expiresAt).toBeInstanceOf(Date);
-    expect(listingsRepo.save).toHaveBeenCalled();
-  });
-
-  it('resumes a paused listing without resetting a future expiry', async () => {
-    const expiresAt = new Date('2027-06-01T00:00:00.000Z');
+  it('resumes a paused listing without setting an expiry', async () => {
     const { service, row } = makeService({
       id: 'listing-1',
       sellerId: seller.id,
       status: 'paused',
-      expiresAt,
       publishedAt: new Date('2026-01-01T00:00:00.000Z'),
     });
 
     const saved = await service.resume(seller, row.id);
 
     expect(saved.status).toBe('active');
-    expect(saved.expiresAt).toEqual(expiresAt);
+    expect(saved.expiresAt).toBeUndefined();
   });
 
   it('does not copy dealerId from a listing update payload', async () => {
@@ -1126,31 +1108,6 @@ describe('ListingsService launch hardening', () => {
     expect(row.dealerId).toBe('dealer-own');
   });
 
-  it('expires due active listings and notifies the seller', async () => {
-    const { service, notifications } = makeService({
-      id: 'listing-1',
-      sellerId: seller.id,
-      status: 'active',
-    });
-    const listingsRepo = {
-      query: jest.fn(async (sql: string) => {
-        if (sql.includes('pg_try_advisory_xact_lock')) return [{ locked: true }];
-        if (sql.includes('pg_advisory_unlock')) return [];
-        if (sql.includes('expires_at IS NULL')) return [[{ id: 'backfill-1' }], 1];
-        return [[{ id: 'listing-1', sellerId: seller.id, title: 'Honda Dio' }], 1];
-      }),
-    };
-    Object.assign(listingsRepo, { manager: { transaction: (cb: (m: unknown) => unknown) => cb({ query: listingsRepo.query }) } });
-    Object.assign(service as never, { listings: listingsRepo });
-
-    const result = await service.expireStale(new Date('2026-03-01T00:00:00.000Z'));
-
-    expect(result).toEqual({ expired: 1, backfilled: 1 });
-    expect(notifications.listingExpired).toHaveBeenCalledWith('seller-1', {
-      id: 'listing-1',
-      title: 'Honda Dio',
-    });
-  });
 });
 
 describe('approved listing edits', () => {
@@ -1159,7 +1116,6 @@ describe('approved listing edits', () => {
     await service.update(seller, row.id, { title: 'New title' });
     expect(row.status).toBe('pending_review');
     await expect(service.resume(seller, row.id)).rejects.toThrow(BadRequestException);
-    await expect(service.renew(seller, row.id)).rejects.toThrow(BadRequestException);
   });
   it('preserves active status on a no-op edit', async () => {
     const { service, row, notifications } = makeService({ id: 'bike', sellerId: seller.id, status: 'active', title: 'Same title' });

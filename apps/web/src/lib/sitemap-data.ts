@@ -3,6 +3,7 @@ import { guides } from '@/content/guides';
 import { PUBLIC_CATEGORY_SLUGS } from '@/lib/bike-categories';
 import { apiGet, apiGetWithMeta } from '@/lib/api';
 import { absoluteUrl } from '@/lib/seo';
+import type { ArticleListItem } from '@throttlelk/types';
 
 type Brand = { slug: string; id: string };
 type District = { slug: string };
@@ -60,6 +61,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
         }),
       ),
       loc(locale, '/guides', { changeFrequency: 'weekly', priority: 0.7 }),
+      loc(locale, '/blog', { changeFrequency: 'daily', priority: 0.7 }),
       loc(locale, '/dealers', { changeFrequency: 'daily', priority: 0.7 }),
       loc(locale, '/parts-dealers', {
         changeFrequency: 'daily',
@@ -217,6 +219,28 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     }
   } catch {
     // API unavailable during build — return static entries only
+  }
+
+  // Articles are single-locale: list each one only under its own locale.
+  try {
+    for (const locale of LOCALES) {
+      const articles = await fetchAllPages<ArticleListItem>('/api/v1/articles', {
+        locale,
+      });
+      for (const article of articles) {
+        base.push(
+          loc(locale, `/blog/${article.slug}`, {
+            changeFrequency: 'weekly',
+            priority: 0.6,
+            lastModified: article.publishedAt
+              ? new Date(article.publishedAt)
+              : undefined,
+          }),
+        );
+      }
+    }
+  } catch {
+    // API unavailable during build — skip article entries
   }
 
   return [...new Map(base.map((entry) => [entry.url, entry])).values()];

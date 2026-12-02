@@ -558,6 +558,50 @@ export const createListingPackageSchema = z.object({
 
 export const updateListingPackageSchema = createListingPackageSchema.partial();
 
+const articleSlugSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase kebab-case');
+
+export const articleStatusInputSchema = z.enum(['draft', 'published']);
+
+export const articleInputSchema = z.object({
+  title: z.string().trim().min(3).max(200),
+  slug: articleSlugSchema.optional(),
+  excerpt: z.string().trim().max(400).default(''),
+  contentHtml: z.string().min(1).max(200_000),
+  coverImageUrl: httpUrl
+    .refine((value) => value.length <= 2048, 'URL too long')
+    .nullable()
+    .optional(),
+  coverAlt: z.string().trim().max(200).nullable().optional(),
+  locale: localeSchema.default('en'),
+  categoryId: z.string().uuid().nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
+  status: articleStatusInputSchema.default('draft'),
+  publishedAt: z.string().datetime({ offset: true }).nullable().optional(),
+  seoTitle: z.string().trim().max(70).nullable().optional(),
+  seoDescription: z.string().trim().max(200).nullable().optional(),
+});
+
+export const articleUpdateSchema = articleInputSchema.partial();
+
+export const articleCategoryInputSchema = z.object({
+  slug: articleSlugSchema.optional(),
+  nameEn: z.string().trim().min(1).max(80),
+  nameSi: z.string().trim().min(1).max(80),
+});
+
+export const articleListQuerySchema = z.object({
+  locale: localeSchema.optional(),
+  category: z.string().trim().min(1).max(200).optional(),
+  tag: z.string().trim().min(1).max(30).optional(),
+  q: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+});
+
 export const createListingPackageCheckoutSchema = z.object({
   packageId: z.string().uuid(),
   locale: z.enum(['en', 'si']).optional(),
@@ -780,3 +824,9 @@ export type AdminReorderHeroSlidesInput = z.infer<
 export type AdminUpdateAuthStageImageInput = z.infer<
   typeof adminUpdateAuthStageImageSchema
 >;
+export type ArticleInputData = z.infer<typeof articleInputSchema>;
+export type ArticleUpdateData = z.infer<typeof articleUpdateSchema>;
+export type ArticleCategoryInputData = z.infer<
+  typeof articleCategoryInputSchema
+>;
+export type ArticleListQuery = z.infer<typeof articleListQuerySchema>;

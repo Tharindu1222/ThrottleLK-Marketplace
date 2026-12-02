@@ -52,6 +52,12 @@ const nav = [
     ],
   },
   {
+    group: 'Content',
+    items: [
+      { href: '/articles', label: 'Articles', icon: ArticlesIcon },
+    ],
+  },
+  {
     group: 'Promotions',
     items: [
       {
@@ -362,6 +368,16 @@ function CatalogIcon({ className }: { className?: string }) {
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       <path d="M8 7h8M8 11h6" />
+    </svg>
+  );
+}
+
+function ArticlesIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h4" />
     </svg>
   );
 }

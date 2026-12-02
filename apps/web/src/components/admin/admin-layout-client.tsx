@@ -79,6 +79,11 @@ const titles: Record<
     subtitle: 'Open listing reports',
     placeholder: 'Search reports…',
   },
+  articles: {
+    title: 'Articles',
+    subtitle: 'Write, schedule, and publish blog articles',
+    placeholder: 'Search articles…',
+  },
   'homepage-ads': {
     title: 'Promotions',
     subtitle: 'Promo requests, placements, and packages',
@@ -112,6 +117,7 @@ const SEARCHABLE = new Set([
   'part-categories',
   'taxonomy',
   'reports',
+  'articles',
   'audit',
 ]);
 
@@ -128,7 +134,11 @@ export function AdminLayoutClient({
     pathname.replace(new RegExp(`^/${locale}/admin/?`), '').split('/')[0] ||
     '';
   const meta = titles[segment] ?? titles[''];
-  const searchEnabled = SEARCHABLE.has(segment);
+  // Article editor pages (/articles/new, /articles/[id]) have no list to search.
+  const isArticleEditor =
+    segment === 'articles' &&
+    pathname.replace(new RegExp(`^/${locale}/admin/articles/?`), '') !== '';
+  const searchEnabled = SEARCHABLE.has(segment) && !isArticleEditor;
 
   useEffect(() => {
     setSearch('');

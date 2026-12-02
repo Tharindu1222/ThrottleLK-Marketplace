@@ -98,6 +98,8 @@ describe('AdminAuditService', () => {
     expect(auditAreaFor('promo_package')).toBe('monetize');
     expect(auditAreaFor('promo_settings')).toBe('monetize');
     expect(auditAreaFor('listing_package')).toBe('monetize');
+    expect(auditAreaFor('article')).toBe('content');
+    expect(auditAreaFor('article_category')).toBe('content');
     expect(auditAreaFor('report')).toBe('reports');
     expect(auditAreaFor('user')).toBe('users');
   });

@@ -23,17 +23,13 @@ export class ListingJobsService implements OnModuleInit, OnModuleDestroy {
 
   private async runOnce() {
     try {
-      const result = await this.listings.expireStale();
-      await this.listings.sendExpiringReminders();
       const purged = await this.listings.purgeOldViewEvents();
-      if (result.expired || result.backfilled || purged) {
-        this.logger.log(
-          `Listing expiry: expired=${result.expired} backfilled=${result.backfilled}`,
-        );
+      if (purged) {
+        this.logger.log(`Listing maintenance: purged=${purged} view events`);
       }
     } catch (error) {
       this.logger.warn(
-        `Listing expiry job failed: ${error instanceof Error ? error.message : 'unknown'}`,
+        `Listing maintenance job failed: ${error instanceof Error ? error.message : 'unknown'}`,
       );
     }
   }
